@@ -1,0 +1,4 @@
+[test]
+preload = ["./src/test/setup.ts"]
+# Component tests only; Playwright specs live in e2e/ and run with `bun run test:e2e`.
+root = "./src"

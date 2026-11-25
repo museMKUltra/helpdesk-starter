@@ -23,6 +23,7 @@ bun install              # install all workspaces
 bun run dev              # client (:5173) + server (:3000) with watch
 bun run typecheck        # tsc --noEmit in both workspaces
 bun run build            # build both workspaces
+bun run test             # client component tests (bun test + React Testing Library)
 bun run test:e2e         # Playwright e2e tests (starts its own servers + test DB)
 bun run test:e2e:ui      # same, in Playwright's UI mode
 
@@ -76,6 +77,14 @@ Better Auth with email/password and database sessions stored in Postgres via the
 - **Logout:** `NavBar` calls `signOut()` and then navigates to `/login`.
 - `useSession` is reactive, so components re-render after sign-in and sign-out without manual refetching.
 - **Data fetching:** TanStack Query (`QueryClientProvider` in `main.tsx`, client in `src/lib/query-client.ts`) with axios (`api` from `@/lib/api`, `baseURL: "/api"`). Use `useQuery` with `queryFn: ({ signal }) => api.get(..., { signal })`, never raw `fetch` + `useEffect`. Queries retry only on network errors, not on HTTP errors. `NavBar` calls `queryClient.clear()` on sign-out, so cached data never carries over to the next user.
+
+## Component tests (React Testing Library)
+
+- Run with `bun test` (Bun's runner, not Vitest: Node isn't installed). `client/bunfig.toml` limits it to `client/src` and preloads `src/test/setup.ts`, which registers a happy-dom DOM, adds the jest-dom matchers (typed in `src/test/matchers.d.ts`) and runs RTL `cleanup` after each test.
+- Don't run `bun test` from the repo root: it would also pick up the Playwright `*.spec.ts` files. Use `bun run test` there.
+- Put tests next to the component as `*.test.tsx`, importing from `bun:test`. `src/pages/UsersPage.test.tsx` is the reference.
+- Wrap components in a fresh `QueryClient` per test with `retry: false`. Stub the network with `spyOn(api, "get")` (from `@/lib/api`) and call `mock.restore()` in `afterEach`.
+- Query by role and accessible name (`getByRole("table")`, `"status"`, `"alert"`), as the e2e tests do.
 
 ## E2E tests (Playwright)
 
